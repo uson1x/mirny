@@ -69,13 +69,32 @@
     #ai-progress { display: block; width: 100%; height: 4px; margin-top: 7px;
                    accent-color: #ffd27a; }
     #ai-progress[hidden] { display: none; }
-    #fleet-panel { width: 340px; max-width: calc(100vw - 2 * var(--gut)); text-align: left; pointer-events: auto;
+    #fleet-panel { box-sizing: border-box; width: 370px; max-width: calc(100vw - 2 * var(--gut)); text-align: left; pointer-events: auto;
                    max-height: calc(100dvh - var(--bar-h) - 130px); overflow: auto;
                    text-transform: none; letter-spacing: .02em; }
+    body.fleet-active #keys, body.fleet-active #clock > div, body.fleet-active #sunstate,
+    body.fleet-active #pit { display: none; }
+    body.fleet-active #fleet-panel { background: rgba(11,20,29,.83); max-height: calc(100dvh - var(--bar-h) - 96px); }
     #fleet-panel[hidden], #fleet-speed[hidden], #fleet-camera[hidden],
     body.fleet-active #drive-ai { display: none; }
+    #fleet-bays { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+    #fleet-bays button { font: inherit; color: #ffd27a; background: #222328; padding: 5px 8px;
+      border: 1px solid #ffd27a63; border-radius: 4px; cursor: pointer; }
+    #fleet-bays button:hover { color: #111; background: #ffd27a; }
+    #fleet-bays input { vertical-align: middle; accent-color: #ffd27a; }
+    #fleet-operation { color: #ffd27a; }
     #fleet-panel b { color: #ffd27a; }
     #fleet-summary { display: block; margin: 5px 0; }
+    #fleet-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+    #fleet-kpis div { background: #ffffff08; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px; }
+    #fleet-kpis dt { color: var(--dim); font-size: 9px; }
+    #fleet-kpis dd { margin: 3px 0 0; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+    #fleet-shift, #fleet-delivery-note { color: var(--dim); font-size: 9px; margin: 5px 0; }
+    #fleet-panel td .fleet-row-detail { display: block; margin: 0; color: var(--dim); font-size: 9px; white-space: nowrap; }
+    #fleet-panel tr.failed { color: #ffa899; }
+    #fleet-diagnostics { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 7px; }
+    #fleet-diagnostics summary { cursor: pointer; color: var(--dim); }
+    #fleet-cpu-rows { margin: 5px 0; font-size: 9px; font-variant-numeric: tabular-nums; white-space: pre-line; }
     #fleet-panel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     #fleet-table-scroll { max-height: 178px; overflow: auto; }
     #fleet-panel thead { position: sticky; top: 0; background: #17212b; }
@@ -182,10 +201,60 @@
       #bl, #br, #toast { bottom: calc(var(--bar-h) + var(--gut) + 8px); }
     }
   </style>
-  <script type="module" crossorigin src="/mirny/assets/real-CIOcd9hS.js"></script>
-  <link rel="modulepreload" crossorigin href="/mirny/assets/sun-B0BG1esw.js">
+  <script type="module" crossorigin src="/mirny/assets/real-DmjsTuHC.js"></script>
+  <link rel="modulepreload" crossorigin href="/mirny/assets/sun-C2TMvRzM.js">
+  <link rel="stylesheet" crossorigin href="/mirny/assets/real-Cu4POM-n.css">
 </head>
 <body class="loading">
+  <div class="hud journey" id="landing" hidden>
+    <header><b>ЯКУТИЯ　/　62°32′ С. Ш.</b><span id="entry-clock"></span></header>
+    <section>
+      <h1>Мирный</h1>
+      <p>Одна смена от подъезда на Солдатова до дна карьера.<br>Доставьте 27 тонн руды на фабрику № 3.</p>
+      <button class="primary" id="entry-shift">Начать смену　→</button>
+      <button id="entry-winter">Зимняя смена</button>
+      <button id="entry-free">Свободный режим</button>
+    </section>
+    <footer><nav>
+      <button data-moment="soldatova">Пешком по городу</button>
+      <button data-moment="voskhod">Панорама карьера</button>
+      <button data-moment="gorod">Остановка</button>
+      <button data-moment="taiga">Золотая тайга</button>
+      <button data-moment="tuman">Карьер в тумане</button>
+      <button id="entry-fleet">20 БелАЗов</button>
+    </nav><span>Рельеф ArcticDEM　·　© участники OpenStreetMap</span></footer>
+  </div>
+  <button id="shift-map" class="hud journey" aria-label="Изменить масштаб маршрута" title="Приблизить или показать весь маршрут" hidden>
+    <svg aria-hidden="true"></svg><b>↑ С</b><span></span>
+  </button>
+  <section class="hud journey plate" id="shift" hidden aria-label="Смена">
+    <header><span class="eyebrow" id="shift-day">Мирный　/　Первая смена</span><span id="shift-time"></span></header>
+    <div id="shift-route"><span>Двор</span><span>Автобус</span><span>Карьер</span><span>Фабрика</span></div>
+    <h2 id="shift-title"></h2>
+    <div id="shift-live"></div>
+    <div id="shift-note"></div>
+    <div id="shift-actions">
+      <button id="shift-play" class="primary">Пауза</button>
+      <button id="shift-speed"></button>
+      <button id="shift-view" hidden>Камера</button>
+      <button id="shift-drive" hidden>За руль</button>
+      <button id="shift-fleet" hidden>Открыть парк</button>
+    </div>
+  </section>
+  <div class="hud journey" id="shift-nav" hidden>
+    <button id="shift-sound" hidden>Звук</button>
+    <button id="shift-restart">Заново</button><button id="shift-leave" title="Выйти из смены в свободный режим · Esc">В город　×</button>
+  </div>
+  <aside class="hud journey plate" id="transit" hidden>
+    <header><strong>Автобусы Мирного</strong><button class="dismiss" aria-label="Закрыть карту">×</button></header>
+    <nav aria-label="Номер маршрута"></nav>
+    <svg viewBox="0 0 334 200" role="group" aria-label="Автобусы и остановки"></svg>
+    <ol></ol><footer></footer>
+    <small>Нажмите на автобус или остановку. Названия улиц взяты из OSM. Линии, остановки и время прибытия смоделированы.</small>
+  </aside>
+  <div class="hud journey plate" id="transit-hud" hidden>
+    <div id="transit-name"></div><div id="transit-info"></div><div id="transit-actions"></div>
+  </div>
   <div class="hud" id="tl">
     <div class="panel">
       <div id="place"><b>Мирный</b> <span>· Якутия · 62.5347° с. ш. 113.9581° в. д.</span></div>
@@ -201,15 +270,35 @@
     <div class="panel" id="fleet-panel" hidden>
       <b id="fleet-title">20 БелАЗов · непрерывные рейсы</b>
       <span id="fleet-summary" role="status"></span>
+      <div id="fleet-shift"></div>
+      <div id="fleet-bays">
+        <button id="bay-load">Погрузка</button>
+        <button id="bay-unload">Разгрузка</button>
+        <label><input type="checkbox" id="shift-sun" checked> Солнце по смене</label>
+      </div>
+      <div id="fleet-operation"></div>
+      <dl id="fleet-kpis" aria-label="Производительность смены">
+        <div><dt>Доставлено руды</dt><dd id="fleet-tonnes">0 т</dd></div>
+        <div title="Вся доставленная руда / время симуляции с запуска. Включает первые доставки с промежуточных стартов; пауза исключена."><dt>С начала смены</dt><dd id="fleet-throughput">0 т/ч</dd></div>
+        <div><dt>Полных циклов</dt><dd id="fleet-cycles">0</dd></div>
+        <div title="Среднее только завершённых циклов: фабрика → погрузка → фабрика. Первые доставки исключены."><dt>Средний полный цикл</dt><dd id="fleet-cycle-time">—</dd></div>
+      </dl>
+      <div id="fleet-delivery-note"></div>
       <svg id="fleet-map" viewBox="0 0 300 170" role="group" aria-label="Машины на карте маршрута"></svg>
       <div id="fleet-legend"><span>● пустой</span><span>● с рудой · номер — камера</span></div>
       <div id="fleet-table-scroll">
-      <table aria-label="Нагрузка каждой машины">
-        <thead><tr><th>№</th><th>Этап</th><th>Рейс</th><th>Путь</th><th>мс/с</th></tr></thead>
+      <table aria-label="Состояние каждой машины">
+        <thead><tr><th scope="col">№</th><th scope="col">Этап / груз</th><th scope="col">Рейс</th><th scope="col">До разгрузки</th><th scope="col">км/ч</th></tr></thead>
         <tbody id="fleet-rows"></tbody>
       </table>
       </div>
-      <small>мс работы бота за секунду: сеть + физика + поза. 10 мс/с ≈ 1% одного ядра; отрисовка отдельно. Машины пока не сталкиваются друг с другом.</small>
+      <small>Первый рейс начинается с точки старта машины; полный цикл — фабрика → погрузка → фабрика. Машины пока не сталкиваются друг с другом.</small>
+      <details id="fleet-diagnostics">
+        <summary>Технические показатели</summary>
+        <small id="fleet-cpu-summary"></small>
+        <div id="fleet-cpu-rows"></div>
+        <small>мс работы бота за реальную секунду: сеть + физика + поза. 10 мс/с ≈ 1% одного ядра; отрисовка отдельно.</small>
+      </details>
     </div>
     <div class="panel" id="drive-ai" hidden>
       <b id="ai-title" role="status"></b>
@@ -221,13 +310,14 @@
   </div>
   <div class="hud" id="bar">
     <div class="row" id="row-moments">
-      <div class="grp"><span class="lbl">моменты</span><span id="moments"></span></div>
+      <div class="grp"><button id="start-shift">Смена</button><span class="lbl">моменты</span><span id="moments"></span></div>
       <div class="grp" id="grp-ai">
         <button id="ai-drive" aria-pressed="false" title="AI станет доступен после загрузки города" disabled>AI за рулём</button>
+        <button id="truck-cab" hidden title="Сменить вид БелАЗа · B">В кабину</button>
         <button id="ai-restart" title="Начать рейс AI заново у въезда в карьер" hidden>заново</button>
         <button id="ai-manual" title="Отключить AI и управлять машиной самому" hidden>за руль</button>
         <select id="ai-speed" aria-label="Скорость рейса AI" title="Ускорение рейса AI" hidden>
-          <option value="1">1×</option><option value="4">4×</option><option value="10">10×</option>
+          <option value="1">1×</option><option value="4">4×</option><option value="10">10×</option><option value="60">60×</option>
         </select>
         <button id="fleet-start" aria-pressed="false" title="Двадцать PPO-водителей по всему маршруту" disabled>20 AI машин</button>
         <button id="fleet-stop" hidden>убрать 20 AI</button>
